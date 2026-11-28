@@ -116,3 +116,34 @@ python3 -m unittest discover -s tests -v   # or directly on the host
 ## Limits of this prototype
 
 No payment integration, no user accounts or token rotation (tokens are fixed test credentials), no HTTPS (it is meant to run on localhost), and the receipt text is a plain format. SQLite is enough for one container; a larger deployment would use a server database.
+
+
+## Screenshots
+
+Build and start in Docker:
+
+![Docker build and run](screenshots/docker-build-and-run.png)
+
+Sign in page:
+
+![Login page](screenshots/login-page.png)
+
+Check 1, normal use. A receipt with product discount, extra discount and tax:
+
+![Receipt created](screenshots/receipt-created.png)
+
+Check 3, plan limit. The 6th receipt on the Basic plan is refused:
+
+![Plan limit reached](screenshots/plan-limit.png)
+
+Check 2, tenant isolation. Shop B sees only its own data:
+
+![Other shop data](screenshots/other-shop-data.png)
+
+Acceptance demo, all checks passed:
+
+![Demo checks](screenshots/demo-checks.png)
+
+Unit tests:
+
+![Unit tests](screenshots/unit-tests.png)
