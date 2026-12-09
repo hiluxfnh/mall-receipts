@@ -101,6 +101,29 @@ bash run.sh test                      # inside a container
 python3 -m unittest discover -s tests -v   # or directly on the host
 ```
 
+## Backup and recovery (Practical Works 7 and 8)
+
+**Where the data lives:** one SQLite file, `/data/mall.sqlite`, on the Docker volume `mallreceipts-data`. It holds shops, tokens, products and receipts. There is no separate file storage, so this one file is the only thing to back up.
+
+**Backup:** `bash backup.sh` copies the database with SQLite's backup API (consistent while the app runs), checks the copy and saves it in `backups/` on the host, outside the Docker volume. A small `.txt` file next to it records the snapshot time and the SHA-256.
+
+**Restore:** `bash restore.sh backups/<file>.sqlite [volume]` removes the old container, puts the backup into a clean volume (default `mallreceipts-data-new`) and starts the app on it.
+
+**Run the whole experiment** (needs the image from `bash run.sh build`). Each step prints its evidence and also writes it to `evidence/pw7-8-log.txt`:
+
+```bash
+python3 experiment.py prepare   # clean start, five test receipts (Beta Electronics)
+python3 experiment.py backup    # backup.sh, snapshot time recorded
+python3 experiment.py more      # two more receipts, the app shows seven
+python3 experiment.py recover   # simulate the loss, restore, verify, timings
+```
+
+`recover` stops the app and starts it on a new empty volume, shows that the old receipts are gone, restores the backup, checks that exactly the five original receipts are back with identical contents (and the two newer ones are not), creates and reads back a new receipt, and prints the recovery time, the data loss window and the number of lost records.
+
+**Why exactly five records come back:** the backup is a snapshot of one moment. It contains what existed then (five receipts). The two receipts made afterwards exist only in the old volume, so they are lost.
+
+**Targets proposed for this service:** RTO 15 minutes, RPO 1 hour. The RPO needs a backup at least every hour. A daily backup would allow up to 24 hours of lost receipts, so the shorter the backup interval, the smaller the possible loss (and the more backups to store).
+
 ## Files
 
 | File | Purpose |
@@ -111,39 +134,9 @@ python3 -m unittest discover -s tests -v   # or directly on the host
 | `seed.py` | Creates the test shops and tokens |
 | `Dockerfile` | Image built from `python:3.12-slim`, runs as a non-root user, data in `/data` |
 | `run.sh`, `demo.sh` | Helper commands and the acceptance demo |
+| `backup.sh`, `restore.sh`, `experiment.py` | Backup, restore and the backup/recovery experiment (PW7-8) |
 | `tests/test_api.py` | Automated tests |
 
 ## Limits of this prototype
 
 No payment integration, no user accounts or token rotation (tokens are fixed test credentials), no HTTPS (it is meant to run on localhost), and the receipt text is a plain format. SQLite is enough for one container; a larger deployment would use a server database.
-
-
-## Screenshots
-
-Build and start in Docker:
-
-![Docker build and run](screenshots/docker-build-and-run.png)
-
-Sign in page:
-
-![Login page](screenshots/login-page.png)
-
-Check 1, normal use. A receipt with product discount, extra discount and tax:
-
-![Receipt created](screenshots/receipt-created.png)
-
-Check 3, plan limit. The 6th receipt on the Basic plan is refused:
-
-![Plan limit reached](screenshots/plan-limit.png)
-
-Check 2, tenant isolation. Shop B sees only its own data:
-
-![Other shop data](screenshots/other-shop-data.png)
-
-Acceptance demo, all checks passed:
-
-![Demo checks](screenshots/demo-checks.png)
-
-Unit tests:
-
-![Unit tests](screenshots/unit-tests.png)
